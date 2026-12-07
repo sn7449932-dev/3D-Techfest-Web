@@ -1,0 +1,819 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Techfest Notebook</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Patrick+Hand&family=Permanent+Marker&display=swap">
+<style>
+/* Layout concept: an engineer's lab notebook. Graph paper stays fixed, one 3D camera flies through four "experiments", copy sits on taped notes opposite each cut-out object. */
+:root{
+  --paper:#F3F5EF;
+  --ink:#16224F;
+  --ink-soft:#34416E;
+  --red:#E8452F;
+  --red-deep:#C2331F;
+  --yellow:#FFD23F;
+  --blue:#2F6FDB;
+  --teal:#17A394;
+  --card:#FFFEF8;
+  --grid:rgba(47,111,219,.14);
+  --grid-major:rgba(47,111,219,.26);
+  --f-mark:'Permanent Marker','Marker Felt','Comic Sans MS',cursive;
+  --f-hand:'Patrick Hand','Comic Sans MS','Segoe Print',cursive;
+  --f-note:'Caveat','Segoe Script','Bradley Hand',cursive;
+  color-scheme:light;
+}
+html[data-z="1"]{--paper:#FBF1D6}
+html[data-z="2"]{--paper:#E6F3EE}
+html[data-z="3"]{--paper:#F9E8E1}
+html[data-z="4"]{--paper:#E7ECF8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1.15rem/1.5 var(--f-hand);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+a,button{font:inherit;color:inherit}
+:focus-visible{outline:3px dashed var(--red);outline-offset:4px}
+
+/* paper, grain, punch holes */
+.paper{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-color:var(--paper);transition:background-color .7s;
+  background-image:
+    linear-gradient(var(--grid-major) 1.5px,transparent 1.5px),
+    linear-gradient(90deg,var(--grid-major) 1.5px,transparent 1.5px),
+    linear-gradient(var(--grid) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:120px 120px,120px 120px,24px 24px,24px 24px;
+  background-position:0 calc(var(--sy,0) * -.25px),0 0,0 calc(var(--sy,0) * -.25px),0 0;
+}
+.paper::after{content:"";position:absolute;top:0;bottom:0;left:76px;width:2px;background:rgba(232,69,47,.4)}
+.grain{
+  position:fixed;inset:0;z-index:8;pointer-events:none;mix-blend-mode:multiply;opacity:.5;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .13 0 0 0 0 .31 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.holes{position:fixed;left:18px;top:0;bottom:0;z-index:2;pointer-events:none}
+.holes i{position:absolute;left:0;width:22px;height:22px;border-radius:50%;background:#d9dfe6;box-shadow:inset 2px 3px 4px rgba(22,34,79,.35)}
+.holes i:nth-child(1){top:18%}.holes i:nth-child(2){top:50%}.holes i:nth-child(3){top:82%}
+@media (max-width:899px){.paper::after,.holes{display:none}}
+
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;touch-action:pan-y}
+main{position:relative;z-index:1;pointer-events:none}
+
+/* HUD */
+.hud{
+  position:fixed;top:0;left:0;right:0;z-index:5;pointer-events:none;
+  display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;
+  padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-bottom:22px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  background:linear-gradient(to bottom,var(--paper) 35%,transparent);
+}
+.mark{position:relative;font:400 1.5rem/1 var(--f-mark);color:var(--ink);transform:rotate(-2deg);padding-bottom:.45rem}
+.mark svg{position:absolute;left:-2%;bottom:-2px;width:104%;height:10px;overflow:visible}
+.mark small{display:block;margin-top:.5rem;font:700 1.05rem/1 var(--f-note);color:var(--ink-soft);transform:rotate(1deg)}
+.zone-label{font:700 1.35rem/1.1 var(--f-note);color:var(--red-deep);text-align:right;transform:rotate(1.2deg);min-width:0}
+
+/* rail */
+.rail{position:fixed;z-index:5;top:50%;transform:translateY(-50%);right:max(10px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.dot{display:flex;align-items:center;gap:.6rem;background:none;border:0;padding:6px 4px;cursor:pointer;font:700 1.1rem/1 var(--f-note);color:var(--ink-soft)}
+.dot span{opacity:0;transform:translateX(6px);transition:opacity .15s,transform .15s;white-space:nowrap;background:var(--card);padding:.15rem .5rem;border:2px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px}
+.dot i{display:block;width:14px;height:14px;border:2.5px solid var(--ink);border-radius:50% 45% 55% 40%/45% 55% 40% 50%;transition:background .15s,transform .15s}
+.dot:hover span,.dot:focus-visible span{opacity:1;transform:none}
+.dot:hover i{transform:scale(1.2) rotate(20deg)}
+.dot.on i{background:var(--red);border-color:var(--red-deep);transform:scale(1.25) rotate(-12deg)}
+
+/* zones */
+.zone{
+  position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:center;
+  padding-block:5.8rem 4.8rem;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.zone .inner{width:100%;max-width:84rem;margin-inline:auto;display:flex;padding-right:2.5rem}
+.zone[data-side="right"] .inner{justify-content:flex-end}
+.block{position:relative;pointer-events:auto;max-width:28rem;min-width:0}
+
+/* notes (the copy cards) */
+.note{
+  background:var(--card);border:3px solid var(--ink);
+  border-radius:255px 14px 225px 14px/14px 225px 14px 255px;
+  box-shadow:6px 7px 0 var(--ink);
+  padding:2.1rem 1.9rem 1.8rem;transform:rotate(-1.2deg);
+}
+.zone[data-side="right"] .note{transform:rotate(1.1deg)}
+.note::before{
+  content:"";position:absolute;top:-16px;left:50%;width:110px;height:30px;margin-left:-55px;
+  background:rgba(255,210,63,.82);transform:rotate(-3deg);
+  clip-path:polygon(0 12%,4% 0,9% 14%,14% 0,86% 6%,91% 0,95% 14%,100% 4%,99% 90%,94% 100%,90% 86%,84% 100%,12% 94%,6% 100%,3% 86%,0 96%);
+  box-shadow:0 2px 0 rgba(22,34,79,.2);
+}
+.eyebrow{margin:0;font:700 1.45rem/1 var(--f-note);color:var(--red-deep)}
+h1,h2{margin:0;font-family:var(--f-mark);font-weight:400;text-wrap:balance;color:var(--ink)}
+h2{font-size:clamp(2rem,4.6vw,3.2rem);line-height:1.06;margin:.55rem 0 .9rem}
+.hl{background:linear-gradient(transparent 52%,var(--yellow) 52%,var(--yellow) 92%,transparent 92%);padding:0 .12em;margin:0 -.04em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.lede{margin:0;color:var(--ink-soft);font-size:1.3rem;line-height:1.4}
+.chips{list-style:none;margin:1.3rem 0 0;padding:0;display:flex;flex-wrap:wrap;gap:.6rem .7rem}
+.chips li{
+  font:400 1.05rem/1 var(--f-hand);padding:.5rem .8rem;color:var(--ink);background:var(--card);
+  border:2.5px solid var(--ink);border-radius:30px 8px 28px 10px/10px 28px 8px 30px;transition:transform .15s,background .15s;
+}
+.chips li:nth-child(odd){transform:rotate(-2deg)}
+.chips li:nth-child(even){transform:rotate(1.6deg)}
+.chips li:hover{background:var(--yellow);transform:rotate(0) translateY(-3px)}
+
+.btn{
+  display:inline-block;background:var(--yellow);color:var(--ink);text-decoration:none;cursor:pointer;
+  border:3px solid var(--ink);border-radius:255px 14px 225px 14px/14px 225px 14px 255px;
+  box-shadow:4px 5px 0 var(--ink);padding:.7rem 1.4rem;font:400 1.25rem/1 var(--f-mark);
+  transition:transform .12s,box-shadow .12s;
+}
+.btn:hover{transform:translate(-2px,-2px) rotate(-1deg);box-shadow:7px 8px 0 var(--ink)}
+.btn:active{transform:translate(3px,4px);box-shadow:1px 1px 0 var(--ink)}
+.link{background:none;border:0;cursor:pointer;color:var(--ink);font:700 1.25rem/1 var(--f-note);text-decoration:underline wavy var(--red);text-underline-offset:5px;padding:0}
+.link:hover{color:var(--red-deep)}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:1.4rem;margin-top:1.7rem}
+
+/* annotation arrows */
+.anno{position:absolute;bottom:-3.9rem;left:58%;display:flex;align-items:flex-start;gap:.3rem;font:700 1.4rem/1 var(--f-note);color:var(--red-deep);transform:rotate(-4deg);white-space:nowrap;pointer-events:none}
+.anno svg{width:64px;height:40px;fill:none;stroke:var(--red-deep);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;margin-top:-.5rem}
+.zone[data-side="right"] .anno{left:auto;right:58%;flex-direction:row-reverse;transform:rotate(3deg)}
+.zone[data-side="right"] .anno svg{transform:scaleX(-1)}
+.doodle{position:absolute;width:74px;height:74px;fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:.85;pointer-events:none}
+
+/* hero */
+.hero{align-items:flex-end;padding-bottom:5.4rem}
+.hero .block{max-width:none}
+.sticker{display:inline-block;background:var(--yellow);border:3px solid var(--ink);border-radius:30px 8px 28px 10px/10px 28px 8px 30px;padding:.4rem .9rem;font:700 1.3rem/1 var(--f-note);transform:rotate(-2.5deg);box-shadow:3px 4px 0 var(--ink)}
+h1{font-size:clamp(2.7rem,12.4vw,9.2rem);line-height:.95;margin:1.2rem 0 .3rem;transform:rotate(-2deg);transform-origin:left bottom;text-shadow:4px 5px 0 var(--yellow);letter-spacing:.01em}
+.scribble{display:block;width:min(34rem,86%);height:18px;margin:0 0 1rem .3rem;fill:none;stroke:var(--red);stroke-width:5;stroke-linecap:round;overflow:visible}
+.hero .lede{max-width:34rem;font-size:1.4rem}
+.stats{display:grid;grid-template-columns:repeat(4,auto);gap:1rem 1.5rem;margin:2rem 0 0;padding:0;justify-content:start}
+.stats div{position:relative;padding:.85rem 1.35rem .75rem;text-align:center}
+.stats div:nth-child(odd){transform:rotate(-3deg)}
+.stats div:nth-child(even){transform:rotate(2.4deg)}
+.stats svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round;overflow:visible}
+.stats dd{margin:0;font:400 clamp(1.3rem,2.4vw,1.9rem)/1 var(--f-mark);font-variant-numeric:tabular-nums}
+.stats dt{font:700 1.05rem/1 var(--f-note);color:var(--ink-soft);margin-top:.35rem;order:2}
+.hint{margin:1.6rem 0 0;font:700 1.35rem/1 var(--f-note);color:var(--red-deep);transform:rotate(-1deg)}
+
+.final .inner{justify-content:center;padding-right:0}
+.final .block{max-width:34rem;text-align:center}
+.final .note{transform:rotate(.8deg)}
+.final .lede{margin-inline:auto}
+.final .actions{justify-content:center}
+.final .chips{justify-content:center}
+.fine{margin:1.8rem 0 0;font:700 1.1rem/1.3 var(--f-note);color:var(--ink-soft)}
+
+/* masking-tape ticker */
+.ticker{
+  position:fixed;left:-12px;right:-12px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:4;height:36px;overflow:hidden;pointer-events:none;
+  background:var(--yellow);border-block:2.5px solid var(--ink);transform:rotate(-.7deg);
+}
+.track{display:flex;width:max-content;animation:tick 42s linear infinite}
+.track span{font:400 1.05rem/31px var(--f-mark);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);padding-left:1.4rem;white-space:nowrap}
+.track span::after{content:"\2736";margin-left:1.4rem;color:var(--red-deep)}
+@keyframes tick{to{transform:translateX(-50%)}}
+
+/* tooltip, toast, cursor */
+#tip{position:fixed;left:0;top:0;z-index:7;pointer-events:none;opacity:0;transition:opacity .12s;font:700 1.15rem/1 var(--f-note);background:var(--ink);color:var(--card);padding:.4rem .7rem;border-radius:20px 6px 18px 6px/6px 18px 6px 20px;white-space:nowrap}
+#toast{
+  position:fixed;z-index:6;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 62px);transform:translate(-50%,18px) rotate(-1.5deg);
+  width:max-content;max-width:calc(100vw - 32px);pointer-events:none;opacity:0;transition:opacity .2s,transform .2s;
+  background:var(--yellow);border:3px solid var(--ink);box-shadow:5px 6px 0 var(--ink);padding:.7rem 1rem;font:400 1.15rem/1.3 var(--f-hand);
+  border-radius:255px 12px 225px 12px/12px 225px 12px 255px;
+}
+#toast.show{opacity:1;transform:translate(-50%,0) rotate(-1.5deg)}
+#toast b{font:400 1.05rem/1 var(--f-mark);margin-right:.5rem;color:var(--red-deep)}
+#cur{position:fixed;left:0;top:0;width:34px;height:34px;pointer-events:none;z-index:9;opacity:0;transition:width .15s,height .15s,opacity .2s}
+#cur svg{width:100%;height:100%;fill:none;stroke:var(--red);stroke-width:6;stroke-linecap:round;overflow:visible;animation:spin 6s linear infinite}
+#cur.live{opacity:1}
+#cur.big{width:64px;height:64px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes rise{from{opacity:.25;transform:translateY(22px)}to{opacity:1;transform:none}}
+.zone.in .block>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.zone.in .block>*:nth-child(2){animation-delay:.05s}
+.zone.in .block>*:nth-child(3){animation-delay:.1s}
+.zone.in .block>*:nth-child(4){animation-delay:.15s}
+.zone.in .block>*:nth-child(5){animation-delay:.2s}
+.zone.in .block>*:nth-child(6){animation-delay:.25s}
+@media (pointer:coarse){#cur{display:none}}
+
+@media (max-width:759px){
+  .zone{align-items:flex-end;padding-block:5.4rem 4.2rem}
+  .zone .inner{padding-right:1.2rem;justify-content:flex-start}
+  .zone[data-side="right"] .inner{justify-content:flex-start}
+  .block{max-width:none;width:100%}
+  .note{padding:1.7rem 1.3rem 1.4rem;box-shadow:5px 6px 0 var(--ink)}
+  .lede{font-size:1.2rem}
+  .anno,.doodle{display:none}
+  .stats{grid-template-columns:repeat(2,auto);gap:.8rem 1rem;margin-top:1.2rem}
+  .hero .hint{display:none}
+  .hero .lede{font-size:1.2rem}
+  .dot span{display:none}
+  .final .inner{justify-content:center}
+  .mark{font-size:1.25rem}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition-duration:.01ms!important}
+  .track,#cur svg,.zone.in .block>*{animation:none}
+}
+</style>
+
+<div class="paper" aria-hidden="true"></div>
+<div class="holes" aria-hidden="true"><i></i><i></i><i></i></div>
+<canvas id="stage" aria-hidden="true"></canvas>
+
+<header class="hud">
+  <div class="mark">Techfest<svg viewBox="0 0 100 10" preserveAspectRatio="none"><path d="M1 6 C12 1 20 9 32 4 C44 0 52 9 66 4 C78 0 88 8 99 3" fill="none" stroke="#E8452F" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg><small>IIT Bombay lab notes</small></div>
+  <div class="zone-label" id="zlabel">Cover</div>
+</header>
+
+<nav class="rail" aria-label="Pages">
+  <button class="dot on" data-i="0" aria-label="Cover"><span>Cover</span><i></i></button>
+  <button class="dot" data-i="1" aria-label="Robotics"><span>Robotics</span><i></i></button>
+  <button class="dot" data-i="2" aria-label="AI and Code"><span>AI &amp; Code</span><i></i></button>
+  <button class="dot" data-i="3" aria-label="Aerospace"><span>Aerospace</span><i></i></button>
+  <button class="dot" data-i="4" aria-label="Build and Exhibit"><span>Build</span><i></i></button>
+  <button class="dot" data-i="5" aria-label="Conclusion"><span>Conclusion</span><i></i></button>
+</nav>
+
+<div id="tip" role="presentation"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="cur" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M52 6 C80 4 96 30 92 56 C88 84 56 98 30 88 C8 78 4 44 20 26 C30 14 46 10 60 14"/></svg></div>
+<div class="ticker" aria-hidden="true"><div class="track">
+  <span>Competitions</span><span>Lectures</span><span>Exhibitions</span><span>Workshops</span><span>Technoholix</span><span>Ozone</span><span>Summits</span><span>EduFair</span>
+  <span>Competitions</span><span>Lectures</span><span>Exhibitions</span><span>Workshops</span><span>Technoholix</span><span>Ozone</span><span>Summits</span><span>EduFair</span>
+</div></div>
+<div class="grain" aria-hidden="true"></div>
+
+<main>
+  <section class="zone hero" data-label="Cover">
+    <div class="inner"><div class="block">
+      <p class="sticker">IIT Bombay &middot; Powai, Mumbai</p>
+      <h1>TECHFEST</h1>
+      <svg class="scribble" viewBox="0 0 100 18" preserveAspectRatio="none" aria-hidden="true"><path d="M2 11 C14 3 22 15 36 8 C50 2 58 15 72 8 C84 3 92 12 98 6" vector-effect="non-scaling-stroke"/></svg>
+      <p class="lede">Asia's largest science and technology festival, run by IIT Bombay students since 1998. Flip through the notebook by scrolling, and poke whatever floats past.</p>
+      <dl class="stats">
+        <div><svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true"><path d="M8 32 C6 12 30 4 54 5 C82 6 96 20 94 36 C92 52 66 57 40 55 C20 53 8 46 9 30 C10 22 16 16 24 12" vector-effect="non-scaling-stroke"/></svg><dd data-count="1998" data-plain>1998</dd><dt>founded</dt></div>
+        <div><svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true"><path d="M8 32 C6 12 30 4 54 5 C82 6 96 20 94 36 C92 52 66 57 40 55 C20 53 8 46 9 30 C10 22 16 16 24 12" vector-effect="non-scaling-stroke"/></svg><dd data-count="35000" data-suffix="+">35,000+</dd><dt>participants</dt></div>
+        <div><svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true"><path d="M8 32 C6 12 30 4 54 5 C82 6 96 20 94 36 C92 52 66 57 40 55 C20 53 8 46 9 30 C10 22 16 16 24 12" vector-effect="non-scaling-stroke"/></svg><dd data-count="380" data-suffix="+">380+</dd><dt>intl exhibits</dt></div>
+        <div><svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true"><path d="M8 32 C6 12 30 4 54 5 C82 6 96 20 94 36 C92 52 66 57 40 55 C20 53 8 46 9 30 C10 22 16 16 24 12" vector-effect="non-scaling-stroke"/></svg><dd data-count="20" data-suffix="+">20+</dd><dt>countries</dt></div>
+      </dl>
+      <p class="hint">scroll to turn the page &#8595;</p>
+    </div></div>
+  </section>
+
+  <section class="zone" data-side="left" data-label="Robotics">
+    <svg class="doodle" style="right:8%;top:16%" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8 L61 38 L93 40 L68 60 L77 92 L50 74 L22 92 L32 60 L7 40 L39 38 Z"/></svg>
+    <div class="inner"><div class="block">
+      <div class="note">
+        <p class="eyebrow">Experiment 01</p>
+        <h2><span class="hl">Robotics</span></h2>
+        <p class="lede">Build a machine, then put it in the arena. Robowars, the flagship combat event, pulled a live crowd of over 20,000 in 2025, with teams flying in from abroad.</p>
+        <ul class="chips"><li>Combat bots</li><li>Autonomous</li><li>Line followers</li></ul>
+      </div>
+      <span class="anno"><svg viewBox="0 0 100 60" aria-hidden="true"><path d="M4 44 C24 6 62 4 90 30 M90 30 L74 26 M90 30 L86 46"/></svg>poke the gears!</span>
+    </div></div>
+  </section>
+
+  <section class="zone" data-side="right" data-label="AI &amp; Code">
+    <svg class="doodle" style="left:9%;top:18%" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 50 C52 46 58 47 58 52 C58 60 48 62 43 56 C36 48 42 36 52 35 C66 34 72 48 68 60 C62 76 42 78 32 66 C20 52 28 30 46 24"/></svg>
+    <div class="inner"><div class="block">
+      <div class="note">
+        <p class="eyebrow">Experiment 02</p>
+        <h2><span class="hl">AI &amp; Code</span></h2>
+        <p class="lede">Models, hackathons and code that has to work before the clock runs out. Hands-on workshops cover AI, machine learning, cybersecurity and web development.</p>
+        <ul class="chips"><li>Hackathons</li><li>Machine learning</li><li>Cybersecurity</li></ul>
+      </div>
+      <span class="anno"><svg viewBox="0 0 100 60" aria-hidden="true"><path d="M4 44 C24 6 62 4 90 30 M90 30 L74 26 M90 30 L86 46"/></svg>click a node</span>
+    </div></div>
+  </section>
+
+  <section class="zone" data-side="left" data-label="Aerospace">
+    <svg class="doodle" style="right:10%;bottom:14%" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8 L61 38 L93 40 L68 60 L77 92 L50 74 L22 92 L32 60 L7 40 L39 38 Z"/></svg>
+    <div class="inner"><div class="block">
+      <div class="note">
+        <p class="eyebrow">Experiment 03</p>
+        <h2><span class="hl">Aerospace</span></h2>
+        <p class="lede">Aeromodelling, rocketry and talks on space. Design for lift, launch it, and let physics do the grading.</p>
+        <ul class="chips"><li>Aeromodelling</li><li>Rocketry</li><li>Space talks</li></ul>
+      </div>
+      <span class="anno"><svg viewBox="0 0 100 60" aria-hidden="true"><path d="M4 44 C24 6 62 4 90 30 M90 30 L74 26 M90 30 L86 46"/></svg>spin the planet</span>
+    </div></div>
+  </section>
+
+  <section class="zone" data-side="right" data-label="Build &amp; Exhibit">
+    <svg class="doodle" style="left:8%;top:15%" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 50 C52 46 58 47 58 52 C58 60 48 62 43 56 C36 48 42 36 52 35 C66 34 72 48 68 60 C62 76 42 78 32 66 C20 52 28 30 46 24"/></svg>
+    <div class="inner"><div class="block">
+      <div class="note">
+        <p class="eyebrow">Experiment 04</p>
+        <h2><span class="hl">Build &amp; Exhibit</span></h2>
+        <p class="lede">Over 380 international exhibits from 30+ countries, and 200+ lectures over the years, with speakers like the Dalai Lama and A.P.J. Abdul Kalam.</p>
+        <ul class="chips"><li>Exhibitions</li><li>Lectures</li><li>Workshops</li></ul>
+      </div>
+      <span class="anno"><svg viewBox="0 0 100 60" aria-hidden="true"><path d="M4 44 C24 6 62 4 90 30 M90 30 L74 26 M90 30 L86 46"/></svg>watch them dance</span>
+    </div></div>
+  </section>
+
+  <section class="zone final" data-label="Conclusion">
+    <div class="inner"><div class="block">
+      <div class="note">
+        <p class="eyebrow">Conclusion</p>
+        <h2>Come see it <span class="hl">for real</span></h2>
+        <p class="lede">Competitions, lectures, workshops and exhibitions, plus Technoholix for the shows and Ozone for the fun. Plan your visit on the official site.</p>
+        <ul class="chips"><li>Technoholix</li><li>Ozone</li><li>Summits</li><li>EduFair</li></ul>
+        <div class="actions">
+          <a class="btn" href="https://techfest.org" target="_blank" rel="noopener">Visit techfest.org</a>
+          <button class="link" data-go="0">back to cover</button>
+        </div>
+        <p class="fine">Unofficial concept site, made for the Techfest &ldquo;Build in 3D&rdquo; challenge.</p>
+      </div>
+    </div></div>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+var canvas=document.getElementById('stage');
+var zones=[].slice.call(document.querySelectorAll('.zone'));
+var N=zones.length;
+var dots=[].slice.call(document.querySelectorAll('.dot'));
+var zlabel=document.getElementById('zlabel');
+var tipEl=document.getElementById('tip');
+var toastEl=document.getElementById('toast');
+var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var root=document.documentElement;
+
+/* ---------- navigation + scroll mapping (works without WebGL) ---------- */
+function goTo(i){zones[i].scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});}
+dots.forEach(function(d){d.addEventListener('click',function(){goTo(+d.dataset.i);});});
+[].forEach.call(document.querySelectorAll('[data-go]'),function(b){b.addEventListener('click',function(){goTo(+b.dataset.go);});});
+
+var tops=[];
+function measure(){tops=zones.map(function(z){return z.offsetTop;});}
+function zoneF(){
+  var y=window.scrollY||document.documentElement.scrollTop||0,i=0,k;
+  for(k=0;k<N;k++){if(tops[k]<=y+1)i=k;}
+  if(i>=N-1)return N-1;
+  var span=Math.max(1,tops[i+1]-tops[i]);
+  return i+Math.min(1,Math.max(0,(y-tops[i])/span));
+}
+var curIdx=-1;
+function ui(zf){
+  var idx=Math.round(zf);
+  if(idx===curIdx)return;
+  curIdx=idx;
+  root.setAttribute('data-z',idx);
+  zones.forEach(function(z,k){z.classList.toggle('in',k===idx);});
+  dots.forEach(function(d,k){d.classList.toggle('on',k===idx);});
+  zlabel.innerHTML=idx===0?'Cover':(idx===N-1?'Conclusion':'Exp. 0'+idx+' &middot; '+zones[idx].getAttribute('data-label'));
+}
+measure();ui(zoneF());
+[].forEach.call(document.querySelectorAll('[data-count]'),function(el){
+  if(reduce)return;
+  var end=+el.getAttribute('data-count'),plain=el.hasAttribute('data-plain'),suf=el.getAttribute('data-suffix')||'',st=performance.now();
+  (function tick(now){
+    var p=Math.min(1,(now-st)/1400),e=1-Math.pow(1-p,3),v=Math.round(end*e);
+    el.textContent=(plain?String(v):v.toLocaleString('en-IN'))+suf;
+    if(p<1)requestAnimationFrame(tick);
+  })(st);
+});
+window.addEventListener('load',measure);
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(measure);}
+window.addEventListener('scroll',function(){ui(zoneF());root.style.setProperty('--sy',window.scrollY||0);},{passive:true});
+
+/* ---------- WebGL ---------- */
+if(typeof THREE==='undefined'){root.classList.add('no-gl');return;}
+var renderer;
+try{renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true,alpha:true,powerPreference:'high-performance'});}
+catch(e){root.classList.add('no-gl');return;}
+renderer.setClearColor(0x000000,0);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+
+var INKC=0x16224F,BLUE=0x2F6FDB,RED=0xE8452F,YEL=0xFFD23F,TEAL=0x17A394,WHITE=0xFFFEF8;
+var scene=new THREE.Scene();
+var camera=new THREE.PerspectiveCamera(55,1,0.1,320);
+scene.add(new THREE.AmbientLight(0xffffff,.78));
+var key=new THREE.DirectionalLight(0xffffff,1.0);key.position.set(5,7,8);scene.add(key);
+var V3=THREE.Vector3;
+
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+/* cel shading + ink outlines */
+var gradMap=(function(){
+  var t=new THREE.DataTexture(new Uint8Array([120,195,255]),3,1,THREE.LuminanceFormat);
+  t.minFilter=t.magFilter=THREE.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;return t;
+})();
+function toon(color,map){return new THREE.MeshToonMaterial({color:color,gradientMap:gradMap,map:map||null});}
+function hull(geo,thick,mode){
+  var m=new THREE.MeshBasicMaterial({color:INKC,side:THREE.BackSide});
+  m.onBeforeCompile=function(sh){
+    var dir=mode==='pos'?'normalize(position)':'normalize(normal)';
+    sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position+'+dir+'*'+thick.toFixed(4)+';');
+  };
+  return new THREE.Mesh(geo,m);
+}
+function inked(geo,color,thick,mode,map){
+  var m=new THREE.Mesh(geo,toon(color,map));
+  m.add(hull(geo,thick,mode||'pos'));
+  return m;
+}
+function edgeLines(mesh,angle){
+  var l=new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry,angle||35),new THREE.LineBasicMaterial({color:INKC}));
+  mesh.add(l);return l;
+}
+function circleLine(r,seg){
+  var p=[],i,a;
+  for(i=0;i<seg;i++){a=i/seg*Math.PI*2;p.push(new V3(Math.cos(a)*r,Math.sin(a)*r,0));}
+  return new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(p),new THREE.LineBasicMaterial({color:INKC}));
+}
+
+/* hand-drawn doodle particles */
+function shapeTex(kind){
+  var c=document.createElement('canvas');c.width=c.height=64;
+  var x=c.getContext('2d');x.strokeStyle='#fff';x.fillStyle='#fff';x.lineWidth=6;x.lineCap='round';x.lineJoin='round';
+  if(kind==='plus'){x.beginPath();x.moveTo(32,10);x.lineTo(31,54);x.moveTo(10,33);x.lineTo(54,31);x.stroke();}
+  else if(kind==='ring'){x.beginPath();x.ellipse(32,32,19,17,.4,0,Math.PI*2);x.stroke();}
+  else if(kind==='dot'){x.beginPath();x.arc(32,32,16,0,Math.PI*2);x.fill();}
+  else{
+    x.beginPath();
+    for(var i=0;i<10;i++){var a=-Math.PI/2+i*Math.PI/5,r=i%2?10:25;x[i?'lineTo':'moveTo'](32+Math.cos(a)*r,33+Math.sin(a)*r);}
+    x.closePath();x.stroke();
+  }
+  return new THREE.CanvasTexture(c);
+}
+var dotTex=shapeTex('dot');
+(function(){
+  var kinds=['plus','ring','star'],cols=[new THREE.Color(INKC),new THREE.Color(RED),new THREE.Color(BLUE),new THREE.Color(TEAL)];
+  kinds.forEach(function(kind,ki){
+    var r=rng(21+ki),n=300,p=new Float32Array(n*3),c=new Float32Array(n*3),i;
+    for(i=0;i<n;i++){
+      p[i*3]=(r()-.5)*100;p[i*3+1]=(r()-.5)*56;p[i*3+2]=14-r()*210;
+      var col=cols[Math.floor(r()*cols.length)];c[i*3]=col.r;c[i*3+1]=col.g;c[i*3+2]=col.b;
+    }
+    var g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));
+    scene.add(new THREE.Points(g,new THREE.PointsMaterial({map:shapeTex(kind),vertexColors:true,size:.55,sizeAttenuation:true,transparent:true,alphaTest:.3,depthWrite:false,opacity:.75})));
+  });
+})();
+
+function hitSphere(radius){
+  return new THREE.Mesh(new THREE.SphereGeometry(radius,12,8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+}
+
+/* ---- world 0: core ---- */
+function buildCore(){
+  var g=new THREE.Group();
+  var body=inked(new THREE.IcosahedronGeometry(2.1,1),BLUE,.07,'pos');
+  var shellGeo=new THREE.IcosahedronGeometry(2.6,1);
+  var wire=new THREE.LineSegments(new THREE.WireframeGeometry(shellGeo),new THREE.LineBasicMaterial({color:INKC}));
+  var pts=new THREE.Points(shellGeo,new THREE.PointsMaterial({color:RED,size:.2,map:dotTex,alphaTest:.5,sizeAttenuation:true}));
+  g.add(body,wire,pts);
+  var rings=[],i;
+  for(i=0;i<3;i++){
+    var m=new THREE.Mesh(new THREE.TorusGeometry(3.5+i*.55,.035,6,128),new THREE.MeshBasicMaterial({color:i===1?RED:INKC}));
+    m.rotation.set(Math.PI/2+i*.5,i*.7,0);g.add(m);rings.push(m);
+  }
+  var orbs=[YEL,RED,TEAL].map(function(c){var o=inked(new THREE.SphereGeometry(.34,18,12),c,.05,'pos');g.add(o);return o;});
+  var hit=hitSphere(3.8);g.add(hit);
+  var ang=0;
+  return {group:g,hit:hit,name:'Techfest core',blurb:'Turn the page. Every experiment ahead is a part of the festival.',
+    update:function(t,dt,h,b){
+      g.rotation.y+=dt*(.2+h*1.1+b*3);g.rotation.x=Math.sin(t*.3)*.12;
+      ang+=dt*(.8+h*1.5+b*4);
+      orbs.forEach(function(o,k){var a=ang+k*2.1,r=4.1+k*.35;o.position.set(Math.cos(a)*r,Math.sin(a*.8+k)*1.5,Math.sin(a)*r);});
+      rings.forEach(function(r,k){r.rotation.z+=dt*(.25+k*.12)*(k%2?-1:1)*(1+h*2+b*4);});
+    }};
+}
+
+/* ---- world 1: gears ---- */
+function gearShape(n,R,r,hole){
+  var s=new THREE.Shape(),step=Math.PI*2/n,k,i;
+  for(k=0;k<n;k++){
+    var a=k*step,pts=[[a-step*.30,r],[a-step*.17,R],[a+step*.17,R],[a+step*.30,r]];
+    for(i=0;i<4;i++){
+      var x=Math.cos(pts[i][0])*pts[i][1],y=Math.sin(pts[i][0])*pts[i][1];
+      if(k===0&&i===0)s.moveTo(x,y);else s.lineTo(x,y);
+    }
+  }
+  s.closePath();
+  var h=new THREE.Path();h.absarc(0,0,hole,0,Math.PI*2,true);s.holes.push(h);
+  return s;
+}
+function gearMesh(n,R,r,hole,color){
+  var geo=new THREE.ExtrudeGeometry(gearShape(n,R,r,hole),{depth:.6,bevelEnabled:true,bevelThickness:.05,bevelSize:.04,bevelSegments:1,curveSegments:14});
+  geo.translate(0,0,-.3);
+  var m=inked(geo,color,.07,'pos');edgeLines(m,40);return m;
+}
+function buildGears(){
+  var g=new THREE.Group(),inner=new THREE.Group();
+  var big=gearMesh(14,2.2,1.85,.55,RED),small=gearMesh(8,1.33,.99,.35,YEL);
+  small.position.x=3.19;
+  inner.add(big,small);inner.rotation.z=-.3;inner.position.x=-1.6;
+  g.add(inner);g.rotation.set(-.25,-.45,0);
+  var hit=hitSphere(4.4);g.add(hit);
+  var a1=0,PHI=7*Math.PI/8;
+  return {group:g,hit:hit,name:'Robotics',blurb:'Combat bots, autonomous rovers and line followers.',
+    update:function(t,dt,h,b){
+      a1+=dt*(.55+h*2+b*7);
+      big.rotation.z=a1;small.rotation.z=PHI-a1*14/8;
+      g.rotation.y=-.45+Math.sin(t*.4)*.2;
+    }};
+}
+
+/* ---- world 2: network ---- */
+function buildNet(){
+  var r=rng(7),g=new THREE.Group(),pts=[],n=46,i,j;
+  for(i=0;i<n;i++){var v;do{v=new V3(r()*2-1,r()*2-1,r()*2-1);}while(v.lengthSq()>1);pts.push(v.multiplyScalar(3.1));}
+  var edges=[];
+  for(i=0;i<n;i++)for(j=i+1;j<n;j++)if(pts[i].distanceTo(pts[j])<1.9)edges.push([i,j]);
+  var lp=new Float32Array(edges.length*6);
+  edges.forEach(function(e,k){var a=pts[e[0]],b=pts[e[1]];lp[k*6]=a.x;lp[k*6+1]=a.y;lp[k*6+2]=a.z;lp[k*6+3]=b.x;lp[k*6+4]=b.y;lp[k*6+5]=b.z;});
+  var lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.BufferAttribute(lp,3));
+  var lines=new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:INKC,transparent:true,opacity:.6}));
+  var nodes=new THREE.InstancedMesh(new THREE.SphereGeometry(1,12,8),new THREE.MeshBasicMaterial({color:0xffffff}),n);
+  var cI=new THREE.Color(INKC),cR=new THREE.Color(RED);
+  for(i=0;i<n;i++)nodes.setColorAt(i,i%7===0?cR:cI);
+  nodes.instanceColor.needsUpdate=true;
+  var M=26,pp=new Float32Array(M*3),pulses=[];
+  for(i=0;i<M;i++)pulses.push({e:Math.floor(r()*edges.length),t:r(),sp:.25+r()*.5});
+  var pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pp,3));
+  var pulsePts=new THREE.Points(pg,new THREE.PointsMaterial({color:BLUE,size:.36,map:dotTex,alphaTest:.5,sizeAttenuation:true}));
+  g.add(lines,nodes,pulsePts);
+  var hit=hitSphere(3.8);g.add(hit);
+  var d=new THREE.Object3D();
+  return {group:g,hit:hit,name:'AI & Code',blurb:'Hackathons, machine learning and open problems.',
+    update:function(t,dt,h,b){
+      g.rotation.y+=dt*(.14+h*.7+b*2.5);g.rotation.x=Math.sin(t*.25)*.15;
+      var k;
+      for(k=0;k<n;k++){
+        var s=(k%7===0?.2:.12)*(1+.3*Math.sin(t*2+k)+b*.8+h*.4);
+        d.position.copy(pts[k]);d.scale.setScalar(s);d.updateMatrix();nodes.setMatrixAt(k,d.matrix);
+      }
+      nodes.instanceMatrix.needsUpdate=true;
+      for(k=0;k<M;k++){
+        var p=pulses[k];p.t+=dt*p.sp*(1+h*2+b*4);
+        if(p.t>1){p.t=0;p.e=Math.floor(Math.random()*edges.length);}
+        var e=edges[p.e],a=pts[e[0]],c=pts[e[1]];
+        pp[k*3]=a.x+(c.x-a.x)*p.t;pp[k*3+1]=a.y+(c.y-a.y)*p.t;pp[k*3+2]=a.z+(c.z-a.z)*p.t;
+      }
+      pg.attributes.position.needsUpdate=true;
+    }};
+}
+
+/* ---- world 3: planet ---- */
+function planetTex(){
+  var c=document.createElement('canvas');c.width=512;c.height=256;var x=c.getContext('2d'),r=rng(3);
+  var cols=['#17A394','#7FD6C8','#FFFEF8','#FFD23F','#17A394','#0E7C71'];
+  var y=0,i;
+  while(y<256){var hh=10+r()*30;x.fillStyle=cols[Math.floor(r()*cols.length)];x.fillRect(0,y,512,hh);y+=hh;}
+  x.strokeStyle='rgba(22,34,79,.28)';x.lineWidth=2;x.lineCap='round';
+  for(i=0;i<260;i++){var sx=r()*512,sy=r()*256;x.beginPath();x.moveTo(sx,sy);x.lineTo(sx+8+r()*14,sy+6+r()*10);x.stroke();}
+  return new THREE.CanvasTexture(c);
+}
+function ringTex(){
+  var c=document.createElement('canvas');c.width=c.height=256;var x=c.getContext('2d'),r=rng(5),rad;
+  var cols=['#FFD23F','#FFFEF8','#E8452F','#FFD23F'];
+  for(rad=88;rad<=127;rad+=5){
+    x.strokeStyle=cols[Math.floor(r()*cols.length)];x.lineWidth=3+r()*3;
+    x.beginPath();x.arc(128,128,rad,0,Math.PI*2);x.stroke();
+  }
+  return new THREE.CanvasTexture(c);
+}
+function buildPlanet(){
+  var g=new THREE.Group(),tilt=new THREE.Group();
+  var planet=inked(new THREE.SphereGeometry(2.2,40,28),0xffffff,.08,'normal',planetTex());
+  var ring=new THREE.Mesh(new THREE.RingGeometry(3,4.4,96),new THREE.MeshBasicMaterial({map:ringTex(),transparent:true,side:THREE.DoubleSide,depthWrite:false}));
+  ring.rotation.x=Math.PI/2;
+  ring.add(circleLine(3,96),circleLine(4.4,96));
+  tilt.add(planet,ring);tilt.rotation.set(.35,0,.35);
+  var moon=inked(new THREE.SphereGeometry(.4,20,14),WHITE,.05,'normal');
+  var sat=new THREE.Group();
+  var body=inked(new THREE.BoxGeometry(.28,.28,.28),BLUE,.03,'pos');
+  var p1=inked(new THREE.BoxGeometry(.7,.03,.3),RED,.025,'pos'),p2=p1.clone();
+  p1.position.x=-.5;p2.position.x=.5;sat.add(body,p1,p2);
+  g.add(tilt,moon,sat);
+  var hit=hitSphere(4.6);g.add(hit);
+  var ma=0,sa=0;
+  return {group:g,hit:hit,name:'Aerospace',blurb:'Aeromodelling, rocketry and talks on space.',
+    update:function(t,dt,h,b){
+      planet.rotation.y+=dt*(.1+h*.6+b*2);
+      ma+=dt*(.35+h*.8+b*2);sa+=dt*(.9+h*1.2+b*3);
+      moon.position.set(Math.cos(ma)*5.4,Math.sin(ma*.7)*.9,Math.sin(ma)*5.4);
+      sat.position.set(Math.cos(sa)*3.4,Math.sin(sa)*1.6,Math.sin(sa)*3.4);
+      sat.rotation.y=-sa;
+    }};
+}
+
+/* ---- world 4: cubes ---- */
+function buildCubes(){
+  var g=new THREE.Group(),G=7,boxGeo=new THREE.BoxGeometry(1,1,1);
+  var edgeGeo=new THREE.EdgesGeometry(boxGeo),edgeMat=new THREE.LineBasicMaterial({color:INKC});
+  var mats=[toon(BLUE),toon(YEL),toon(RED),toon(TEAL)],cubes=[],ix,iz;
+  for(ix=0;ix<G;ix++)for(iz=0;iz<G;iz++){
+    var m=new THREE.Mesh(boxGeo,mats[(ix*2+iz*3)%4]);
+    m.add(new THREE.LineSegments(edgeGeo,edgeMat));
+    m.userData={ix:ix,iz:iz};g.add(m);cubes.push(m);
+  }
+  g.rotation.x=.5;g.position.y=-.4;
+  var hit=hitSphere(3.8);g.add(hit);
+  return {group:g,hit:hit,name:'Build & Exhibit',blurb:'Workshops, exhibitions and lectures you can walk up to.',
+    update:function(t,dt,h,b){
+      g.rotation.y+=dt*(.12+h*.5+b*2);
+      var amp=.6+h*.9+b*1.3;
+      cubes.forEach(function(m){
+        var ix=m.userData.ix,iz=m.userData.iz;
+        var hg=.5+(1+Math.sin(t*1.3+ix*.8)*Math.cos(t*1.1+iz*.8))*amp;
+        m.position.set((ix-3)*.85,hg/2,(iz-3)*.85);m.scale.set(.7,hg,.7);
+      });
+    }};
+}
+
+/* ---- world 5: portal tunnel ---- */
+function buildPortal(){
+  var g=new THREE.Group(),rings=[],i,cols=[INKC,RED,BLUE];
+  for(i=0;i<16;i++){
+    var seg=[5,6,8][i%3];
+    var m=new THREE.Mesh(new THREE.TorusGeometry(3.2,i%4===0?.09:.05,5,seg),new THREE.MeshBasicMaterial({color:cols[i%3]}));
+    m.position.z=-i*3;g.add(m);rings.push(m);
+  }
+  var core=new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(1.8,1)),new THREE.LineBasicMaterial({color:RED}));
+  core.position.z=-54;g.add(core);
+  return {group:g,hit:null,name:'Portal',blurb:'',
+    update:function(t,dt,h,b){
+      rings.forEach(function(m,k){m.rotation.z=t*(.15+k*.03)*(k%2?1:-1);m.scale.setScalar(1+.05*Math.sin(t*2-k*.5));});
+      core.rotation.y+=dt*.6;core.rotation.x+=dt*.3;
+    }};
+}
+
+/* world placement + camera framing */
+var layout=[
+  {x:0,y:0,z:0,s:0,D:12},
+  {x:2,y:-.3,z:-28,s:1,D:12},
+  {x:-2,y:0,z:-56,s:-1,D:12},
+  {x:3,y:0,z:-84,s:1,D:13},
+  {x:-2.5,y:-.3,z:-112,s:-1,D:12},
+  {x:0,y:0,z:-128,s:0,D:0}
+];
+var worlds=[buildCore(),buildGears(),buildNet(),buildPlanet(),buildCubes(),buildPortal()];
+worlds.forEach(function(w,i){
+  var L=layout[i];w.group.position.set(L.x,L.y,L.z);scene.add(w.group);
+  w.h=0;w.boost=0;w.z=L.z;
+});
+
+/* paper cut-out blobs behind each world */
+function blob(color,radius,seed){
+  var r=rng(seed),pts=[],n=40,i,a1=r()*6,a2=r()*6;
+  for(i=0;i<n;i++){
+    var a=i/n*Math.PI*2,rad=radius*(1+.07*Math.sin(3*a+a1)+.05*Math.sin(5*a+a2)+(r()-.5)*.03);
+    pts.push(new THREE.Vector2(Math.cos(a)*rad,Math.sin(a)*rad));
+  }
+  var g=new THREE.Group();
+  var geo=new THREE.ShapeGeometry(new THREE.Shape(pts));
+  var fill=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:color,side:THREE.DoubleSide}));
+  var sh=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:INKC,transparent:true,opacity:.16,side:THREE.DoubleSide}));
+  sh.position.set(.28,-.34,-.05);
+  var outline=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts.map(function(v){return new V3(v.x,v.y,.02);})),new THREE.LineBasicMaterial({color:INKC}));
+  g.add(sh,fill,outline);return g;
+}
+var blobCols=[0xFFE27A,0xBCD7FF,0xFFC9BE,0xFFE27A,0xBDEBDD,null];
+worlds.forEach(function(w,i){
+  if(blobCols[i]===null){w.blob=null;return;}
+  w.blob=blob(blobCols[i],4.7,40+i);scene.add(w.blob);
+});
+var waves=[],fwd=new V3();
+var cur=document.getElementById('cur'),curRun={x:-100,y:-100};
+var fine=window.matchMedia('(pointer:fine)').matches;
+if(!fine)cur.style.display='none';
+
+var camCurve,lookCurve;
+function buildPath(){
+  var aspect=window.innerWidth/window.innerHeight;
+  var m=Math.min(1,Math.max(.2,(aspect-.9)/.7));
+  var lat=6.5*m,wide=aspect<1.3?7:Math.max(lat,6.5);
+  var vs=aspect<1?2.2:(aspect<1.3?1:0);
+  var cams=[],looks=[];
+  layout.forEach(function(L,i){
+    if(i===N-1){cams.push(new V3(0,0,-140));looks.push(new V3(0,0,-176));return;}
+    var c=new V3(L.x-L.s*lat,L.y+.5,L.z+L.D);
+    var extra=i===0?(aspect<1?1:1.6):0;
+    var l=new V3(L.x-L.s*lat*.4,L.y-vs-extra,L.z);
+    cams.push(c);looks.push(l);
+    var pc=i===0?new V3(-wide,.4,-3):new V3(L.x-L.s*wide,L.y+.5,L.z-8);
+    var dir=l.clone().sub(c).normalize().multiplyScalar(10);
+    cams.push(pc);looks.push(pc.clone().add(dir));
+  });
+  camCurve=new THREE.CatmullRomCurve3(cams,false,'catmullrom',.5);
+  lookCurve=new THREE.CatmullRomCurve3(looks,false,'catmullrom',.5);
+}
+function resize(){
+  var w=window.innerWidth,h=window.innerHeight;
+  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+  measure();buildPath();
+}
+window.addEventListener('resize',resize);
+resize();
+
+/* pointer picking */
+var ray=new THREE.Raycaster(),ptr={nx:0,ny:0,cx:0,cy:0,on:false,ui:false},curZ=0,hovered=-1;
+function setPtr(e){
+  ptr.cx=e.clientX;ptr.cy=e.clientY;
+  ptr.nx=e.clientX/window.innerWidth*2-1;ptr.ny=-(e.clientY/window.innerHeight*2-1);
+  ptr.on=(e.target===canvas);
+  ptr.ui=!!(e.target.closest&&e.target.closest('a,button'));
+  if(cur&&!cur.classList.contains('live'))cur.classList.add('live');
+}
+window.addEventListener('pointermove',function(e){setPtr(e);
+  tipEl.style.transform='translate('+(e.clientX+16)+'px,'+(e.clientY+16)+'px)';});
+window.addEventListener('pointerleave',function(){ptr.on=false;});
+function pick(){
+  if(!ptr.on)return -1;
+  ray.setFromCamera({x:ptr.nx,y:ptr.ny},camera);
+  var cand=[];
+  worlds.forEach(function(w,i){if(w.hit&&Math.abs(curZ-i)<.6)cand.push(w.hit);});
+  if(!cand.length)return -1;
+  var r=ray.intersectObjects(cand,false);
+  if(!r.length)return -1;
+  return worlds.indexOf(worlds.filter(function(w){return w.hit===r[0].object;})[0]);
+}
+var toastTimer=0;
+function toast(i){
+  toastEl.innerHTML='<b>'+worlds[i].name.replace(/&/g,'&amp;')+'</b>'+worlds[i].blurb;
+  toastEl.classList.add('show');clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){toastEl.classList.remove('show');},3200);
+}
+canvas.addEventListener('click',function(e){
+  setPtr(e);camera.updateMatrixWorld();
+  var i=pick();
+  if(i>=0){
+    worlds[i].boost=1;toast(i);
+    var wm=new THREE.Mesh(new THREE.RingGeometry(.86,1,48),new THREE.MeshBasicMaterial({color:RED,transparent:true,opacity:1,depthWrite:false,side:THREE.DoubleSide}));
+    wm.position.copy(worlds[i].group.position);wm.quaternion.copy(camera.quaternion);scene.add(wm);
+    waves.push({mesh:wm,age:0});
+  }
+});
+
+/* loop: smooth camera, stop-motion objects */
+var clock=new THREE.Clock(),prog=0,par={x:0,y:0},cp=new V3(),lp=new V3();
+var sp=reduce?.25:1,warp=0,roll=0,lastX=0,acc=0,stepT=0,STEP=reduce?1/6:1/14;
+function frame(){
+  requestAnimationFrame(frame);
+  var dt=Math.min(clock.getDelta(),.05);
+  var zf=zoneF();ui(zf);
+  var pv=prog;
+  prog+=(zf/(N-1)-prog)*(1-Math.exp(-dt*(reduce?30:7.5)));
+  var u=Math.min(1,Math.max(0,prog));
+  curZ=u*(N-1);
+  var vel=(prog-pv)*(N-1)/Math.max(dt,.001);
+  warp+=((reduce?0:Math.min(2,Math.abs(vel)))-warp)*(1-Math.exp(-dt*6));
+  camCurve.getPoint(u,cp);lookCurve.getPoint(u,lp);
+  var vx=(cp.x-lastX)/Math.max(dt,.001);lastX=cp.x;
+  roll+=((reduce?0:Math.max(-.1,Math.min(.1,-vx*.012)))-roll)*(1-Math.exp(-dt*5));
+  var k=1-Math.exp(-dt*6);
+  par.x+=((reduce?0:ptr.nx)-par.x)*k;par.y+=((reduce?0:ptr.ny)-par.y)*k;
+  camera.position.set(cp.x+par.x*.9,cp.y+par.y*.55,cp.z);
+  camera.lookAt(lp);camera.rotateZ(roll);camera.updateMatrixWorld();
+  var fv=55+warp*8;
+  if(Math.abs(fv-camera.fov)>.01){camera.fov=fv;camera.updateProjectionMatrix();}
+  var hi=pick();
+  if(hi!==hovered){
+    hovered=hi;canvas.style.cursor=hi>=0?'pointer':'default';
+    if(hi>=0){tipEl.textContent=worlds[hi].name+' · poke it';tipEl.style.opacity=1;}else tipEl.style.opacity=0;
+  }
+  acc+=dt*sp;var stepped=false,sdt=0;
+  if(acc>=STEP){sdt=acc;acc=0;stepT+=sdt;stepped=true;}
+  worlds.forEach(function(w,i){
+    var near=Math.abs(cp.z-w.z)<62;
+    w.group.visible=near;
+    if(w.blob)w.blob.visible=near;
+    if(!near)return;
+    w.h+=((i===hovered?1:0)-w.h)*(1-Math.exp(-dt*9));
+    w.boost*=Math.exp(-dt*2.6);
+    var sc=1+w.h*.06+w.boost*.12;w.group.scale.setScalar(sc);
+    if(stepped)w.update(stepT,sdt,w.h,w.boost);
+    if(w.blob){
+      fwd.copy(w.group.position).sub(camera.position).normalize();
+      w.blob.position.copy(w.group.position).addScaledVector(fwd,3.2);
+      w.blob.quaternion.copy(camera.quaternion);
+      w.blob.scale.setScalar(1+w.h*.07+w.boost*.1);
+      if(stepped)w.blob.rotateZ(.012);
+    }
+  });
+  for(var q=waves.length-1;q>=0;q--){
+    var wv=waves[q];wv.age+=dt;var a=wv.age/.8;
+    if(a>=1){scene.remove(wv.mesh);wv.mesh.geometry.dispose();wv.mesh.material.dispose();waves.splice(q,1);continue;}
+    wv.mesh.scale.setScalar(1+a*8);wv.mesh.material.opacity=1-a;
+  }
+  if(fine){
+    var ck=1-Math.exp(-dt*18);
+    curRun.x+=(ptr.cx-curRun.x)*ck;curRun.y+=(ptr.cy-curRun.y)*ck;
+    cur.style.transform='translate('+curRun.x+'px,'+curRun.y+'px) translate(-50%,-50%)';
+    cur.classList.toggle('big',hovered>=0||!!ptr.ui);
+  }
+  renderer.render(scene,camera);
+}
+frame();
+})();
+</script>
+
+</body></html>
